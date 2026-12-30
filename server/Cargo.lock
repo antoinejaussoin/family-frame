@@ -525,6 +525,7 @@ dependencies = [
  "hex",
  "icalendar",
  "image",
+ "libc",
  "md-5",
  "minijinja",
  "notify",

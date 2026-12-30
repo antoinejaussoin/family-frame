@@ -42,6 +42,9 @@ num-bigint = { version = "0.4", optional = true }
 rand = "0.8"
 flate2 = { version = "1", default-features = false, features = ["rust_backend"], optional = true }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 default = ["meross", "pronote"]
 watch = ["dep:notify"]

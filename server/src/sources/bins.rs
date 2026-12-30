@@ -1,13 +1,14 @@
 //! Wandsworth food & recycling as one all-day calendar row.
 //!
 //! Dates come from the [UK Bin Day](https://ukbinday.co.uk/api-docs) JSON
-//! lookup (`/api/v1/lookup/{uprn}`). Only food waste and recycling are kept.
+//! lookup (`/api/v2/{lad}/view/{uprn}`). Only food waste and recycling are kept.
 
 use std::time::Duration;
 
 use anyhow::Result;
 use chrono::{Datelike, Duration as ChronoDuration, NaiveDate, Weekday};
 use serde::Deserialize;
+use serde::Deserializer;
 use tracing::{info, warn};
 
 use crate::model::CalendarEvent;
@@ -20,8 +21,9 @@ use super::{DataSource, DisabledBehaviour};
 
 pub struct BinsSource;
 
-const LOOKUP_URL: &str = "https://ukbinday.co.uk/api/v1/lookup";
-const COUNCIL: &str = "hacs_wandsworth_gov_uk";
+const LOOKUP_URL: &str = "https://ukbinday.co.uk/api/v2";
+/// Wandsworth ONS LAD code. The old `/api/v1/lookup` path now returns 404.
+const LAD: &str = "E09000032";
 const FETCH_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 const KEEP: &[&str] = &["Food waste", "Recycling"];
 const MERGED_TITLE: &str = "Bins collection";
@@ -30,15 +32,28 @@ static LAST: TtlCache<(String, LookupResponse)> = TtlCache::new();
 
 #[derive(Debug, Clone, Deserialize)]
 struct LookupResponse {
-    #[serde(default)]
-    collections: Vec<CollectionItem>,
+    #[serde(default, alias = "collections")]
+    dates: Vec<CollectionItem>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 struct CollectionItem {
     date: NaiveDate,
-    #[serde(rename = "type")]
+    #[serde(rename = "type", deserialize_with = "kind_label")]
     kind: String,
+}
+
+fn kind_label<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Kind {
+        Label(String),
+        Object { label: String },
+    }
+    Ok(match Kind::deserialize(deserializer)? {
+        Kind::Label(label) => label,
+        Kind::Object { label } => label,
+    })
 }
 
 #[async_trait::async_trait]
@@ -127,8 +142,7 @@ async fn load_lookup(http: &reqwest::Client, uprn: &str) -> Result<LookupRespons
         return Ok(cached.1);
     }
     let lookup = http
-        .get(format!("{LOOKUP_URL}/{uprn}"))
-        .query(&[("council", COUNCIL)])
+        .get(format!("{LOOKUP_URL}/{LAD}/view/{uprn}"))
         .send()
         .await?
         .error_for_status()?
@@ -139,7 +153,7 @@ async fn load_lookup(http: &reqwest::Client, uprn: &str) -> Result<LookupRespons
 }
 
 fn events_from_lookup(lookup: &LookupResponse, today: NaiveDate) -> Vec<CalendarEvent> {
-    merge_collections(&lookup.collections, today)
+    merge_collections(&lookup.dates, today)
         .into_iter()
         .collect()
 }
@@ -212,7 +226,7 @@ mod tests {
     #[test]
     fn ignores_rubbish_and_electrical() {
         let today = NaiveDate::from_ymd_opt(2026, 9, 19).unwrap();
-        let event = merge_collections(&lookup(FIXTURE).collections, today).unwrap();
+        let event = merge_collections(&lookup(FIXTURE).dates, today).unwrap();
         assert_eq!(event.title, "Bins collection");
         assert_eq!(event.date, "2026-09-23");
     }
@@ -246,6 +260,25 @@ mod tests {
         let event = merge_collections(&items, today).unwrap();
         assert_eq!(event.date, "2026-09-23");
         assert_eq!(event.title, "Bins collection");
+    }
+
+    #[test]
+    fn parses_v2_view_payload() {
+        let json = r#"{
+          "uprn": "100022658374",
+          "council": "E09000032",
+          "dates": [
+            { "date": "2026-12-30", "type": { "label": "Food waste" } },
+            { "date": "2026-12-30", "type": { "label": "Recycling" } },
+            { "date": "2026-12-30", "type": { "label": "Rubbish/Garden waste" } }
+          ]
+        }"#;
+        let today = NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+        let events = events_from_lookup(&lookup(json), today);
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].title, "Bins collection");
+        assert_eq!(events[0].date, "2026-12-30");
+        assert_eq!(events[0].day_label, "Today");
     }
 
     #[test]

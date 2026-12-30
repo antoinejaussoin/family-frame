@@ -159,7 +159,22 @@ async fn static_asset(Path(path): Path<String>) -> Response {
     (headers, body).into_response()
 }
 
-async fn dashboard(State(state): State<AppState>) -> impl IntoResponse {
+#[derive(Debug, Deserialize, Default)]
+struct DashboardQuery {
+    /// Chromium raster: serve the HTML already built for this paint.
+    #[serde(default)]
+    raster: Option<String>,
+}
+
+async fn dashboard(
+    State(state): State<AppState>,
+    Query(q): Query<DashboardQuery>,
+) -> impl IntoResponse {
+    if query_flag(q.raster.as_deref()) {
+        if let Some(html) = state.cache.raster_html().await {
+            return no_store_html(html);
+        }
+    }
     let cfg = state.cache.snapshot_config().await;
     match sources::load_dashboard(&cfg).await {
         Ok(mut dash) => {
