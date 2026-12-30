@@ -57,6 +57,9 @@ pub struct FrameCache {
     /// Slot the in-flight Pico POST is serving, so `/dashboard` raster uses
     /// the same last/next times as the sleep plan.
     pending_assigned_wake: Mutex<Option<DateTime<Utc>>>,
+    /// HTML Chromium should screenshot. Set just before raster so `/dashboard?raster=1`
+    /// does not reload Meross and the other live sources a second time.
+    raster_html: Mutex<Option<String>>,
 }
 
 struct Cached {
@@ -116,6 +119,7 @@ impl FrameCache {
             inner: Mutex::new(None),
             pico_pct: Mutex::new(None),
             pending_assigned_wake: Mutex::new(None),
+            raster_html: Mutex::new(None),
         }))
     }
 
@@ -136,6 +140,10 @@ impl FrameCache {
 
     pub fn templates(&self) -> &Templates {
         &self.templates
+    }
+
+    pub async fn raster_html(&self) -> Option<String> {
+        self.raster_html.lock().await.clone()
     }
 
     pub fn config(&self) -> Arc<RwLock<Config>> {
@@ -509,6 +517,8 @@ impl FrameCache {
         content_hash: String,
         refresh_until: chrono::DateTime<Utc>,
     ) -> Result<Frame> {
+        let html = self.templates.render_dashboard(&dash)?;
+        *self.raster_html.lock().await = Some(html);
         let png = self
             .capture_panel(&format!(
                 "/dashboard?raster=1&n={}",

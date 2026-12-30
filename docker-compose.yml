@@ -26,3 +26,7 @@ services:
     volumes:
       # config.toml, pictures/, meross-creds.json, weather-cache.json, debug/
       - ./data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
