@@ -1039,6 +1039,37 @@ li {
   min-width: 0;
 }
 
+.week-holiday {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 8px;
+  height: 216px;
+  min-width: 0;
+}
+
+.holiday-art {
+  width: 320px;
+  height: 200px;
+  flex: 0 0 320px;
+  display: block;
+}
+
+.holiday-line {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--type-date-family);
+  font-size: var(--type-date-size);
+  font-weight: 700;
+  line-height: 48px;
+  color: var(--black);
+}
+
+.holiday-slay {
+  background: var(--yellow);
+  padding: 0 8px;
+}
+
 .week-time {
   grid-column: 1;
   align-self: start;
