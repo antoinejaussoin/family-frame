@@ -999,6 +999,7 @@ fn school_week(lessons: &[TimetableLesson], today: NaiveDate) -> SchoolWeek {
         days,
         times,
         bands: n_bands,
+        holiday: n_bands == 0,
     }
 }
 
@@ -1807,6 +1808,7 @@ mod tests {
         assert_eq!(school.week.title, "School - This week");
         assert_eq!(school.week.days.len(), 5);
         assert!(school.week.days.iter().any(|day| day.today));
+        assert!(!school.week.holiday);
         assert!(school
             .week
             .days
@@ -1947,6 +1949,21 @@ mod tests {
         assert_eq!(week.days[4].label, "Fri 18");
         assert!(week.days[4].today);
         assert!(!week.days[0].today);
+        assert!(!week.holiday);
+    }
+
+    #[test]
+    fn empty_week_is_a_holiday() {
+        let wednesday = NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+        let week = school_week(&[], wednesday);
+        assert_eq!(week.title, "School - This week");
+        assert_eq!(week.days.len(), 5);
+        assert_eq!(week.days[0].label, "Mon 28");
+        assert_eq!(week.days[4].label, "Fri 1");
+        assert!(week.days.iter().all(|day| day.lessons.is_empty()));
+        assert_eq!(week.bands, 0);
+        assert!(week.times.is_empty());
+        assert!(week.holiday);
     }
 
     #[test]

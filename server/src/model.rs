@@ -106,6 +106,9 @@ pub const JOKE_TEXT_MAX_PX: i32 = SIDEBAR_QUARTER_PX;
 pub const WEEK_GRID_TOP_PX: i32 = 8;
 pub const WEEK_DAY_LABEL_PX: i32 = 22;
 pub const WEEK_SLOT_PX: i32 = 18;
+/// Holiday banner that replaces an empty Mon–Fri grid (`.week-holiday`).
+pub const WEEK_HOLIDAY_TOP_PX: i32 = 8;
+pub const WEEK_HOLIDAY_PX: i32 = 216;
 /// Hourly forecast strip (heading + 8am–8pm columns). Keep in sync with
 /// `.forecast` / `.forecast-grid` in `dashboard.css`.
 pub const FORECAST_BLOCK_PX: i32 = 136;
@@ -265,6 +268,9 @@ pub struct SchoolWeek {
     /// `repeat(var(--week-bands), 18px)`.
     #[serde(default)]
     pub bands: i32,
+    /// Displayed week has no lessons. The panel paints a holidays graphic.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub holiday: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -805,6 +811,9 @@ fn week_block_px(week: &SchoolWeek) -> i32 {
     if week.days.is_empty() {
         return 0;
     }
+    if week.holiday {
+        return SECTION_HEAD_PX + WEEK_HOLIDAY_TOP_PX + WEEK_HOLIDAY_PX;
+    }
     let bands = if week.bands > 0 {
         week.bands
     } else {
@@ -1152,6 +1161,7 @@ mod tests {
                 },
             ],
             bands: 1,
+            holiday: false,
         };
         dash.fit_sidebar_to_panel();
         assert_eq!(dash.history.len(), 1);

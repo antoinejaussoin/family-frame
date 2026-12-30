@@ -17,7 +17,7 @@ The 1600×1200 dashboard is a fixed grid, not a widget toolkit.
 | Mast (weekday, day, month, saint) | `saints` | French civil calendar |
 | Today / Next events | `calendar` (ICS) + `bins` + `birthdays` + Pronote hours | Weather icons sit in the headings |
 | To do / joke | `todoist` / `jokes` | Same row; each a quarter of the 1600px panel |
-| On this day / school week | `history` / `pronote` | Wikipedia facts above the Mon–Fri week grid (next week on Sat/Sun) |
+| On this day / school week | `history` / `pronote` | Wikipedia facts above the Mon–Fri week grid (next week on Sat/Sun). Empty weeks show a holidays graphic |
 | Transit | `tfl` | Default: Northern, Circle, District, Victoria |
 | House | `meross` | Demo rooms if no credentials |
 | Minecraft | `minecraft` | Weekend allowance; shares the Tube / House row (3 · 3 · 2) |
@@ -286,7 +286,8 @@ not supported.
 4. `show_sections = false` keeps homework/grades off the glass; hours
    still merge when Pronote is live. The Monday–Friday subject grid
    always paints when the timetable is available (next week on
-   Saturday and Sunday).
+   Saturday and Sunday). A week with no lessons shows a holidays
+   graphic instead of an empty grid.
 
 **To remove this source:** leave `url` empty on a real `config.toml`.
 That does **not** invent Léa’s school day. The in-process default (no

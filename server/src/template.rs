@@ -358,6 +358,35 @@ mod tests {
         assert!(!html.contains("Mme "));
         assert!(!html.contains("On this day"));
         assert!(!html.contains("lesson cancelled"));
+        assert!(!html.contains("Holidays are"));
+        assert!(!html.contains("week-holiday"));
+    }
+
+    #[test]
+    fn dashboard_shows_holiday_graphic_for_empty_week() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+        let mut dash = Dashboard::empty("Family", today);
+        dash.school.week = crate::model::SchoolWeek {
+            title: "School - This week".into(),
+            days: vec![crate::model::SchoolWeekDay {
+                label: "Wed 30".into(),
+                today: true,
+                col: 4,
+                lessons: vec![],
+            }],
+            times: vec![],
+            bands: 0,
+            holiday: true,
+        };
+        let html = Templates::load().unwrap().render_dashboard(&dash).unwrap();
+        assert!(html.contains("class=\"school-week\""));
+        assert!(html.contains("School - This week"));
+        assert!(html.contains("class=\"week-holiday\""));
+        assert!(html.contains("Holidays are"));
+        assert!(html.contains("slay!"));
+        assert!(html.contains("holiday-art"));
+        assert!(!html.contains("class=\"week-grid\""));
+        assert!(!html.contains("week-day"));
     }
 
     #[test]
@@ -395,6 +424,7 @@ mod tests {
                 end: false,
             }],
             bands: 2,
+            holiday: false,
         };
         let html = Templates::load().unwrap().render_dashboard(&dash).unwrap();
         let cancelled = html.find("class=\"lesson cancelled\"").unwrap();
